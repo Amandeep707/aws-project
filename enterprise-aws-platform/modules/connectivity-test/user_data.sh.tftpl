@@ -1,0 +1,22 @@
+#!/bin/bash
+# Connectivity test: run a tiny HTTP server on port ${port} so other instances
+# can test reachability with curl. Runs as a systemd service so it survives reboots.
+# Uses only python3, which ships with Amazon Linux 2023 (no internet needed).
+mkdir -p /srv/test
+echo "hello from ${tier} (${name}) on port ${port}" > /srv/test/index.html
+
+cat > /etc/systemd/system/conntest-web.service <<'UNIT'
+[Unit]
+Description=Connectivity test HTTP server
+After=network-online.target
+
+[Service]
+ExecStart=/usr/bin/python3 -m http.server ${port} --directory /srv/test
+Restart=always
+
+[Install]
+WantedBy=multi-user.target
+UNIT
+
+systemctl daemon-reload
+systemctl enable --now conntest-web
